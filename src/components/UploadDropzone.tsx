@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileArchive, FolderOpen, Music, ShieldCheck, Upload } from 'lucide-react';
+import { FolderOpen, Music, ShieldCheck, Upload } from 'lucide-react';
 import { ACCORD_PRESETS, type AccordProfilePreset } from '../config/appConfig';
 import { useLanguage } from '../i18n/LanguageContext';
 import { DEFAULT_COVER_PATH } from '../lib/coverSearch';
@@ -190,20 +190,10 @@ export function UploadDropzone({
             </button>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/65 px-3 py-1">
-              <FolderOpen className="h-3.5 w-3.5 text-sky-400" />
-              <span>{t.dropzone.badgeFolders}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/65 px-3 py-1">
-              <FileArchive className="h-3.5 w-3.5 text-sky-400" />
-              <span>{t.dropzone.badgeZip}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>{t.dropzone.badgeLocal}</span>
-            </span>
-          </div>
+          <p className="mt-3 inline-flex items-center justify-center gap-1.5 text-[11px] text-emerald-300/80">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+            <span>{t.dropzone.badgeLocal}</span>
+          </p>
         </div>
       </div>
 

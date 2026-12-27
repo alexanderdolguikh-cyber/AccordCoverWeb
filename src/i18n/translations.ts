@@ -12,8 +12,6 @@ export interface Translations {
     subtitleSuffix: string;
     chooseFiles: string;
     chooseFolder: string;
-    badgeFolders: string;
-    badgeZip: string;
     badgeLocal: string;
     profileHeading: string;
     sizeRule: (sizePx: number, maxKb: number) => string;
@@ -133,8 +131,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       subtitleSuffix: 'архів. Усе обробляється локально у вашому браузері.',
       chooseFiles: 'Обрати MP3 / ZIP',
       chooseFolder: 'Обрати папку',
-      badgeFolders: 'Папки та підпапки',
-      badgeZip: 'Архіви .zip',
       badgeLocal: 'Без завантаження аудіо на сервер',
       profileHeading: 'Профіль магнітоли Honda Accord 9',
       sizeRule: (sizePx, maxKb) => `${sizePx}×${sizePx} Baseline JPEG • до ${maxKb} КБ`,
@@ -267,8 +263,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       subtitleSuffix: 'archives. Everything is processed locally in your browser.',
       chooseFiles: 'Choose MP3 / ZIP',
       chooseFolder: 'Choose folder',
-      badgeFolders: 'Folders & subfolders',
-      badgeZip: '.zip archives',
       badgeLocal: 'Audio never leaves your device',
       profileHeading: 'Honda Accord 9 head unit profile',
       sizeRule: (sizePx, maxKb) => `${sizePx}×${sizePx} Baseline JPEG • up to ${maxKb} KB`,
