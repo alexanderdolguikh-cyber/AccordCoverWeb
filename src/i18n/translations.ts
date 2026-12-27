@@ -69,6 +69,8 @@ export interface Translations {
     embeddedConvert: (sizePx: number) => string;
     customCover: string;
     searching: string;
+    notFound: string;
+    searchError: string;
     noCover: string;
     fileLabel: string;
     outputLabel: string;
@@ -84,6 +86,8 @@ export interface Translations {
     yearLabel: string;
     findOnline: string;
     hideSearch: string;
+    retrySearch: string;
+    notFoundHint: string;
     customImageBtn: string;
     noCoverResult: string;
     downloadMp3: string;
@@ -190,6 +194,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       embeddedConvert: (sizePx) => `Вшита → ${sizePx}×${sizePx}`,
       customCover: 'Своя картинка',
       searching: 'Пошук...',
+      notFound: 'Не знайдено',
+      searchError: 'Помилка пошуку',
       noCover: 'Без обкладинки',
       fileLabel: 'Файл:',
       outputLabel: 'На виході:',
@@ -205,6 +211,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       yearLabel: 'Рік',
       findOnline: 'Підібрати в інтернеті',
       hideSearch: 'Сховати пошук',
+      retrySearch: 'Повторити пошук',
+      notFoundHint:
+        'Автопошук не знайшов обкладинку — перевірте виконавця/назву вище та натисніть «Повторити пошук» або виберіть свою картинку.',
       customImageBtn: 'Своя картинка',
       noCoverResult: 'без обкладинки',
       downloadMp3: 'Скачати MP3',
@@ -313,6 +322,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       embeddedConvert: (sizePx) => `Embedded → ${sizePx}×${sizePx}`,
       customCover: 'Custom image',
       searching: 'Searching...',
+      notFound: 'Not found',
+      searchError: 'Search error',
       noCover: 'No cover',
       fileLabel: 'File:',
       outputLabel: 'Output:',
@@ -328,6 +339,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       yearLabel: 'Year',
       findOnline: 'Find online',
       hideSearch: 'Hide search',
+      retrySearch: 'Retry search',
+      notFoundHint:
+        'No cover found automatically — edit Artist/Title above and click "Retry search", or upload a custom image.',
       customImageBtn: 'Custom image',
       noCoverResult: 'no cover',
       downloadMp3: 'Download MP3',

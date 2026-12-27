@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildSimplifiedSearchQuery,
+  cleanSearchQueryText,
   deduplicateAndRankCandidates,
   handleCoverImageProxyRequest,
   isAllowedCoverImageUrl,
@@ -11,6 +13,7 @@ import {
   fetchCoverImageBytes,
   runWithConcurrency,
   searchCoverCandidates,
+  searchCoverWithFallback,
 } from '../coverSearch';
 
 describe('coverProviders security & ranking', () => {
@@ -86,6 +89,21 @@ describe('coverProviders security & ranking', () => {
     expect(ranked).toHaveLength(2);
     expect(ranked[0].id).toBe('1');
   });
+
+  it('decodes HTML entities and simplifies messy track titles for fallback queries', () => {
+    expect(cleanSearchQueryText('Cryin&#039; &amp; Friends')).toBe("Cryin' & Friends");
+    expect(
+      buildSimplifiedSearchQuery({
+        artist: 'Aerosmith feat. Run DMC',
+        title: "04. Aerosmith - Cryin' (Official Video) [320kbps]",
+        album: 'Get A Grip',
+      }),
+    ).toEqual({
+      artist: 'Aerosmith',
+      title: "Cryin'",
+      album: '',
+    });
+  });
 });
 
 describe('client coverSearch caching & concurrency', () => {
@@ -145,5 +163,44 @@ describe('client coverSearch caching & concurrency', () => {
       active -= 1;
     });
     expect(peak).toBeLessThanOrEqual(2);
+  });
+
+  it('falls back to filename parsing when crooked tag lookup yields zero candidates', async () => {
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const parsed = new URL(urlStr, 'http://localhost');
+      const title = parsed.searchParams.get('title') || '';
+      if (title.toLowerCase() === 'cryin') {
+        return Response.json({
+          query: 'aerosmith - cryin',
+          candidates: [
+            {
+              id: 'deezer:431988817',
+              source: 'deezer',
+              imageUrl: 'https://cdn-images.dzcdn.net/images/cover/abc/500x500.jpg',
+              previewUrl: 'https://cdn-images.dzcdn.net/images/cover/abc/250x250.jpg',
+              artist: 'Aerosmith',
+              title: "Cryin'",
+              album: 'Get A Grip',
+              score: 97,
+            },
+          ],
+        });
+      }
+      return Response.json({ query: 'fallback', candidates: [] });
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await searchCoverWithFallback({
+      artist: 'Aerosmith',
+      title: 'Track_04_corrupted_tag',
+      originalFilename: 'aerosmith-cryin.mp3',
+    });
+
+    expect(result.usedFallback).toBe(true);
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0].album).toBe('Get A Grip');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 });

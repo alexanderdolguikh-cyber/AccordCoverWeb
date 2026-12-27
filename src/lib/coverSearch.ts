@@ -1,3 +1,5 @@
+import { cleanMetadataString, parseArtistAndTitleFromFilename } from './filenameParser';
+
 export type CoverProviderSource = 'itunes' | 'deezer' | 'musicbrainz';
 
 export interface CoverSearchCandidate {
@@ -70,6 +72,82 @@ export function searchCoverCandidates(params: {
 
   searchCache.set(key, requestPromise);
   return requestPromise;
+}
+
+function normalizeQueryPair(artist: string, title: string): string {
+  return `${artist.trim().toLowerCase()}::${title.trim().toLowerCase()}`;
+}
+
+function buildSlugFallbackTitle(originalFilename: string, knownArtist: string): string {
+  const baseName = (originalFilename.split(/[\\/]/).pop() ?? originalFilename).replace(/\.mp3$/i, '');
+  let slug = cleanMetadataString(baseName)
+    .replace(/^\s*(?:\d{1,3}\s*[.\-_)]\s*|\[\d{1,3}\]\s*)/, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b(?:official|music|video|audio|lyrics?|visualizer|hd|hq|320\s*kbps|256\s*kbps|192\s*kbps|128\s*kbps|mp3|flac|remastered)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const artistNorm = knownArtist.trim().toLowerCase();
+  if (artistNorm && slug.toLowerCase().startsWith(`${artistNorm} `)) {
+    const rest = slug.slice(artistNorm.length).trim();
+    if (rest) slug = rest;
+  }
+  return slug;
+}
+
+/**
+ * Searches cover candidates using primary tags first, and if nothing matches,
+ * falls back automatically to artist/title extracted from the MP3 filename.
+ */
+export async function searchCoverWithFallback(params: {
+  artist: string;
+  title: string;
+  album?: string;
+  originalFilename?: string;
+}): Promise<{ candidates: CoverSearchCandidate[]; usedFallback: boolean }> {
+  const artist = cleanMetadataString(params.artist);
+  const title = cleanMetadataString(params.title);
+  const album = cleanMetadataString(params.album);
+
+  const primary = await searchCoverCandidates({ artist, title, album });
+  if (primary.length > 0 || !params.originalFilename) {
+    return { candidates: primary, usedFallback: false };
+  }
+
+  const tried = new Set<string>([normalizeQueryPair(artist, title)]);
+  const fallbackQueries: Array<{ artist: string; title: string }> = [];
+
+  const fromFile = parseArtistAndTitleFromFilename(params.originalFilename);
+  if (fromFile.title && !/^untitled track$/i.test(fromFile.title)) {
+    fallbackQueries.push({
+      artist: fromFile.artist || artist,
+      title: fromFile.title,
+    });
+  }
+
+  const slugTitle = buildSlugFallbackTitle(params.originalFilename, artist || fromFile.artist);
+  if (slugTitle && !/^untitled track$/i.test(slugTitle)) {
+    fallbackQueries.push({
+      artist: artist || fromFile.artist,
+      title: slugTitle,
+    });
+  }
+
+  for (const q of fallbackQueries) {
+    const sig = normalizeQueryPair(q.artist, q.title);
+    if (!q.title.trim() || tried.has(sig)) continue;
+    tried.add(sig);
+
+    const found = await searchCoverCandidates({
+      artist: q.artist,
+      title: q.title,
+    });
+    if (found.length > 0) {
+      return { candidates: found, usedFallback: true };
+    }
+  }
+
+  return { candidates: [], usedFallback: false };
 }
 
 export function fetchCoverImageBytes(externalImageUrl: string): Promise<DownloadedCoverImage> {

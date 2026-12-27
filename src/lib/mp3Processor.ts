@@ -5,6 +5,8 @@ import {
   cleanMetadataString,
   isGarbageTagValue,
   parseArtistAndTitleFromFilename,
+  stripEmbeddedSpamDomains,
+  stripLeadingDuplicateArtist,
 } from './filenameParser';
 import { stripAllId3AndApeTags } from './tagStripper';
 import type { ParsedTrackInfo, TrackTagPayload } from './types';
@@ -13,6 +15,26 @@ function readUint8Copy(data: Uint8Array): Uint8Array {
   const copy = new Uint8Array(data.byteLength);
   copy.set(data);
   return copy;
+}
+
+function resolveTagField(
+  rawValue: string | undefined | null,
+  fallbackValue: string,
+  fieldName: string,
+  cleanedSpamFields: string[],
+): string {
+  const decoded = cleanMetadataString(rawValue);
+  if (!decoded) return fallbackValue;
+
+  const { value: withoutInlineSpam, hadSpam } = stripEmbeddedSpamDomains(decoded);
+  if (hadSpam) cleanedSpamFields.push(fieldName);
+
+  if (isGarbageTagValue(withoutInlineSpam)) {
+    if (!hadSpam) cleanedSpamFields.push(fieldName);
+    return fallbackValue;
+  }
+
+  return withoutInlineSpam;
 }
 
 /**
@@ -31,23 +53,13 @@ export async function inspectMp3File(
   const fromFilename = parseArtistAndTitleFromFilename(filename);
   const cleanedSpamFields: string[] = [];
 
-  const rawTitle = cleanMetadataString(metadata.common.title);
-  const rawArtist = cleanMetadataString(
+  let title = resolveTagField(metadata.common.title, fromFilename.title, 'title', cleanedSpamFields);
+  let artist = resolveTagField(
     metadata.common.artist || metadata.common.artists?.join(', '),
+    fromFilename.artist,
+    'artist',
+    cleanedSpamFields,
   );
-  const rawAlbum = cleanMetadataString(metadata.common.album);
-
-  let title = rawTitle;
-  if (isGarbageTagValue(rawTitle)) {
-    if (rawTitle) cleanedSpamFields.push('title');
-    title = fromFilename.title;
-  }
-
-  let artist = rawArtist;
-  if (isGarbageTagValue(rawArtist)) {
-    if (rawArtist) cleanedSpamFields.push('artist');
-    artist = fromFilename.artist;
-  }
 
   // Some MP3 download sites swap TIT2 and TPE1 while keeping "Artist - Title.mp3" as filename
   if (
@@ -60,11 +72,8 @@ export async function inspectMp3File(
     title = fromFilename.title;
   }
 
-  let album = rawAlbum;
-  if (isGarbageTagValue(rawAlbum)) {
-    if (rawAlbum) cleanedSpamFields.push('album');
-    album = '';
-  }
+  title = stripLeadingDuplicateArtist(artist, title);
+  const album = resolveTagField(metadata.common.album, '', 'album', cleanedSpamFields);
 
   const cover = getCover(metadata);
   const existingCoverBytes = cover?.data ? readUint8Copy(cover.data) : null;

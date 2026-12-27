@@ -28,6 +28,88 @@ const USER_AGENT = 'AccordCoverWeb/1.0 (+https://github.com/accord-cover-web)';
 const UPSTREAM_TIMEOUT_MS = 8000;
 const MAX_PROXY_IMAGE_BYTES = 8 * 1024 * 1024;
 
+const SEARCH_HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  apos: "'",
+  lsquo: "'",
+  rsquo: "'",
+  quot: '"',
+  ldquo: '"',
+  rdquo: '"',
+  nbsp: ' ',
+  ndash: '-',
+  mdash: '-',
+  hellip: '...',
+};
+
+export function cleanSearchQueryText(input: string): string {
+  if (!input) return '';
+  let text = input;
+  if (text.includes('&')) {
+    text = text
+      .replace(/&([a-z]+);/gi, (full, name: string) => SEARCH_HTML_ENTITIES[name.toLowerCase()] ?? full)
+      .replace(/&#(\d+);/g, (full, dec: string) => {
+        const code = Number.parseInt(dec, 10);
+        return code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : full;
+      })
+      .replace(/&#x([0-9a-f]+);/gi, (full, hex: string) => {
+        const code = Number.parseInt(hex, 16);
+        return code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : full;
+      });
+  }
+  return text
+    .replace(/\\(['"])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function buildSimplifiedSearchQuery(query: {
+  artist: string;
+  title: string;
+  album: string;
+}): { artist: string; title: string; album: string } {
+  let artist = cleanSearchQueryText(query.artist)
+    .replace(/\s*[\[(][^)\]]*[\])]/g, ' ')
+    .replace(/\s+(?:feat\.?|ft\.?|featuring)\s+.+$/i, '')
+    .replace(/_/g, ' ');
+  if (/[,;]/.test(artist)) {
+    const primary = artist.split(/[,;]/)[0]?.trim();
+    if (primary && primary.length >= 2) artist = primary;
+  }
+  artist = artist.replace(/[^\p{L}\p{N}\s'&-]+/gu, ' ').replace(/\s+/g, ' ').trim();
+
+  let title = cleanSearchQueryText(query.title)
+    .replace(/\.mp3$/i, '')
+    .replace(/^\s*(?:\d{1,3}\s*[.\-_)]\s*|\[\d{1,3}\]\s*)/, '')
+    .replace(/_/g, ' ');
+
+  if (artist && title) {
+    const lowerArtist = artist.toLowerCase();
+    for (const sep of [' - ', ' — ', ' – ', ': ']) {
+      const prefix = `${lowerArtist}${sep}`;
+      if (title.toLowerCase().startsWith(prefix)) {
+        const rest = title.slice(prefix.length).trim();
+        if (rest) title = rest;
+        break;
+      }
+    }
+  }
+
+  const withoutBrackets = title.replace(/\s*[\[(][^)\]]*[\])]/g, ' ').trim();
+  if (withoutBrackets) title = withoutBrackets;
+
+  const withoutFeat = title.replace(/\s*[-(\[]?\s*(?:feat\.?|ft\.?|featuring)\s+.+$/i, '').trim();
+  if (withoutFeat) title = withoutFeat;
+
+  title = title
+    .replace(/[^\p{L}\p{N}\s'-]+/gu, ' ')
+    .replace(/(?:^|\s)-+(?:\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return { artist, title, album: '' };
+}
+
 export function normalizeSearchText(input: string): string {
   return input
     .toLowerCase()
@@ -340,9 +422,9 @@ export function deduplicateAndRankCandidates(
 }
 
 export async function handleCoverSearchRequest(requestUrl: URL): Promise<Response> {
-  const artist = (requestUrl.searchParams.get('artist') || '').trim().slice(0, 140);
-  const title = (requestUrl.searchParams.get('title') || '').trim().slice(0, 140);
-  const album = (requestUrl.searchParams.get('album') || '').trim().slice(0, 140);
+  const artist = cleanSearchQueryText(requestUrl.searchParams.get('artist') || '').slice(0, 140);
+  const title = cleanSearchQueryText(requestUrl.searchParams.get('title') || '').slice(0, 140);
+  const album = cleanSearchQueryText(requestUrl.searchParams.get('album') || '').slice(0, 140);
 
   if (!artist && !title && !album) {
     return Response.json(
@@ -358,12 +440,37 @@ export async function handleCoverSearchRequest(requestUrl: URL): Promise<Respons
   ]);
 
   let combined = [...itunesResults, ...deezerResults];
+  const simplified = buildSimplifiedSearchQuery(query);
+  const hasDifferentSimplified =
+    (Boolean(simplified.artist) || Boolean(simplified.title)) &&
+    (simplified.artist !== query.artist || simplified.title !== query.title);
 
-  // Fallback to MusicBrainz + Cover Art Archive only when primary sources yielded no strong matches
+  // Stage 2: retry with simplified artist/title when messy tags (track numbers, brackets, feat., junk symbols) fail
+  const topScorePrimary = combined.reduce((max, item) => Math.max(max, item.score), 0);
+  if (hasDifferentSimplified && (combined.length === 0 || topScorePrimary < 35)) {
+    const [relaxedItunes, relaxedDeezer] = await Promise.all([
+      searchItunes(simplified),
+      searchDeezer(simplified),
+    ]);
+    for (const item of [...relaxedItunes, ...relaxedDeezer]) {
+      combined.push({
+        ...item,
+        score: Math.max(scoreCandidate(item, query), item.score - 3),
+      });
+    }
+  }
+
+  // Fallback to MusicBrainz + Cover Art Archive only when primary/relaxed sources yielded no strong matches
   const topScore = combined.reduce((max, item) => Math.max(max, item.score), 0);
   if (combined.length === 0 || topScore < 25) {
-    const mbResults = await searchMusicBrainz(query);
-    combined = [...combined, ...mbResults];
+    const mbQuery = simplified.artist || simplified.title ? simplified : query;
+    const mbResults = await searchMusicBrainz(mbQuery);
+    for (const item of mbResults) {
+      combined.push({
+        ...item,
+        score: Math.max(scoreCandidate(item, query), item.score - 3),
+      });
+    }
   }
 
   const candidates = deduplicateAndRankCandidates(combined, 6);

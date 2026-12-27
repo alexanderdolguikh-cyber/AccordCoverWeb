@@ -6,6 +6,7 @@ import {
   ImagePlus,
   Loader2,
   Music2,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -29,6 +30,7 @@ interface TrackRowProps {
     candidate: CoverSearchCandidate,
     allCandidates: CoverSearchCandidate[],
   ) => void;
+  onRetrySearch: (id: string) => void;
   onUploadCustomCover: (id: string, file: File) => void;
   onDownloadSingle: (track: TrackItem) => void;
   onRemove: (id: string) => void;
@@ -41,6 +43,7 @@ export function TrackRow({
   disabled,
   onUpdateField,
   onSelectCandidate,
+  onRetrySearch,
   onUploadCustomCover,
   onDownloadSingle,
   onRemove,
@@ -133,8 +136,20 @@ export function TrackRow({
               </span>
             )}
             {track.coverSource === 'none' && (
-              <span className="inline-flex items-center justify-center rounded-md bg-amber-500/15 px-2 py-0.5 text-center font-medium text-amber-300">
-                {track.searchStatus === 'searching' ? t.track.searching : t.track.noCover}
+              <span
+                className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 text-center font-medium ${
+                  track.searchStatus === 'error'
+                    ? 'bg-rose-500/15 text-rose-300'
+                    : 'bg-amber-500/15 text-amber-300'
+                }`}
+              >
+                {track.searchStatus === 'searching'
+                  ? t.track.searching
+                  : track.searchStatus === 'not_found'
+                    ? t.track.notFound
+                    : track.searchStatus === 'error'
+                      ? t.track.searchError
+                      : t.track.noCover}
               </span>
             )}
           </div>
@@ -246,6 +261,20 @@ export function TrackRow({
                 <span>{pickerOpen ? t.track.hideSearch : t.track.findOnline}</span>
               </button>
 
+              {track.coverSource !== 'embedded' &&
+                track.coverSource !== 'custom' &&
+                (track.searchStatus === 'not_found' || track.searchStatus === 'error') && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => onRetrySearch(track.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>{t.track.retrySearch}</span>
+                  </button>
+                )}
+
               <button
                 type="button"
                 disabled={disabled}
@@ -299,6 +328,13 @@ export function TrackRow({
               </span>
             )}
           </div>
+
+          {track.coverSource === 'none' &&
+            (track.searchStatus === 'not_found' || track.searchStatus === 'error') && (
+              <p className="mt-2 text-[11px] text-amber-300/85">
+                {track.searchError || t.track.notFoundHint}
+              </p>
+            )}
 
           {pickerOpen && (
             <CoverPickerPanel

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
@@ -33,15 +33,19 @@ export function CoverPickerPanel({
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function runCustomSearch(e: React.FormEvent) {
-    e.preventDefault();
-    if (!artistQuery.trim() && !titleQuery.trim()) return;
+  useEffect(() => {
+    setArtistQuery(initialArtist);
+    setTitleQuery(initialTitle);
+  }, [initialArtist, initialTitle]);
+
+  async function executeSearch(artist: string, title: string) {
+    if (!artist.trim() && !title.trim()) return;
     setIsSearching(true);
     setError(null);
     try {
       const found = await searchCoverCandidates({
-        artist: artistQuery.trim(),
-        title: titleQuery.trim(),
+        artist: artist.trim(),
+        title: title.trim(),
         album: initialAlbum,
       });
       setResults(found);
@@ -53,6 +57,19 @@ export function CoverPickerPanel({
     } finally {
       setIsSearching(false);
     }
+  }
+
+  useEffect(() => {
+    if (candidates.length === 0 && (initialArtist.trim() || initialTitle.trim())) {
+      void executeSearch(initialArtist, initialTitle);
+    }
+    // Intentionally triggers once on panel open when there are no cached candidates yet
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function runCustomSearch(e: React.FormEvent) {
+    e.preventDefault();
+    void executeSearch(artistQuery, titleQuery);
   }
 
   return (

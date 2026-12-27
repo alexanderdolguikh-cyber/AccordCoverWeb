@@ -9,6 +9,44 @@ const FILENAME_NOISE_RE =
 
 const LEADING_TRACK_NUM_RE = /^\s*(?:\d{1,3}\s*[.\-_)]\s*|\[\d{1,3}\]\s*)/;
 
+const HTML_NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  apos: "'",
+  lsquo: "'",
+  rsquo: "'",
+  quot: '"',
+  ldquo: '"',
+  rdquo: '"',
+  nbsp: ' ',
+  ndash: '-',
+  mdash: '-',
+  hellip: '...',
+};
+
+export function decodeHtmlEntities(value: string): string {
+  if (!value || !value.includes('&')) return value;
+
+  // Named pass first so double-encoded entities like &amp;#039; decode cleanly
+  const afterNamed = value.replace(/&([a-z]+);/gi, (full, name: string) => {
+    const replacement = HTML_NAMED_ENTITIES[name.toLowerCase()];
+    return replacement ?? full;
+  });
+
+  return afterNamed
+    .replace(/&#(\d+);/g, (full, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return isSafeUnicodeCodePoint(code) ? String.fromCodePoint(code) : full;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (full, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return isSafeUnicodeCodePoint(code) ? String.fromCodePoint(code) : full;
+    });
+}
+
+function isSafeUnicodeCodePoint(code: number): boolean {
+  return code >= 32 && code <= 0x10ffff && !(code >= 0x7f && code <= 0x9f);
+}
+
 export function isGarbageTagValue(value: string | undefined | null): boolean {
   if (!value) return true;
   const trimmed = value.trim();
@@ -20,11 +58,49 @@ export function isGarbageTagValue(value: string | undefined | null): boolean {
 
 export function cleanMetadataString(value: string | undefined | null): string {
   if (!value) return '';
-  return value
+  return decodeHtmlEntities(value)
     .replace(/\\(['"])/g, '$1')
     .replace(/\\\\/g, '\\')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function stripEmbeddedSpamDomains(value: string): { value: string; hadSpam: boolean } {
+  let cleaned = value;
+  const stripBracketed = cleaned.replace(
+    /\s*[\[(]([^)\]]+)[\])]/g,
+    (full, inner: string) => (SPAM_URL_OR_DOMAIN_RE.test(inner) ? '' : full),
+  );
+  let hadSpam = stripBracketed !== cleaned;
+  cleaned = stripBracketed;
+
+  const stripTrailingUrl = cleaned.replace(
+    /\s*[-|]\s*(?:https?:\/\/\S+|www\.\S+|[a-z0-9-]+\.(?:net|com|org|ru|ua|su|kz|info|fm)\b.*)$/i,
+    '',
+  );
+  if (stripTrailingUrl !== cleaned) {
+    hadSpam = true;
+    cleaned = stripTrailingUrl;
+  }
+
+  return { value: cleaned.replace(/\s+/g, ' ').trim(), hadSpam };
+}
+
+export function stripLeadingDuplicateArtist(artist: string, title: string): string {
+  const cleanArtist = artist.trim();
+  const cleanTitle = title.trim();
+  if (!cleanArtist || !cleanTitle) return cleanTitle;
+
+  const lowerArtist = cleanArtist.toLowerCase();
+  const lowerTitle = cleanTitle.toLowerCase();
+  for (const sep of [' - ', ' — ', ' – ', ': ']) {
+    const prefix = `${lowerArtist}${sep}`;
+    if (lowerTitle.startsWith(prefix)) {
+      const rest = cleanTitle.slice(prefix.length).trim();
+      if (rest.length > 0) return rest;
+    }
+  }
+  return cleanTitle;
 }
 
 export function parseArtistAndTitleFromFilename(filenameOrPath: string): {

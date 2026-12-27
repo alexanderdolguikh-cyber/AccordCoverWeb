@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ID3Writer } from 'browser-id3-writer';
 import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { ACCORD_PRESETS } from '../../config/appConfig';
 import {
   buildRecommendedFilename,
+  cleanMetadataString,
   isGarbageTagValue,
   parseArtistAndTitleFromFilename,
   resolveUniqueZipPath,
@@ -107,6 +109,29 @@ describe('filenameParser', () => {
     expect(
       buildRecommendedFilename(parsed.artist, parsed.title, "Bee Gees - Stayin' Alive.mp3", 60),
     ).toBe("Bee Gees - Stayin' Alive.mp3");
+  });
+
+  it('decodes HTML entities, strips inline domain spam, and deduplicates artist prefix in title', async () => {
+    expect(cleanMetadataString('Cryin&#039;')).toBe("Cryin'");
+    expect(cleanMetadataString('Guns N&#x27; Roses &amp; Friends &amp;#039;Live&apos;')).toBe(
+      "Guns N' Roses & Friends 'Live'",
+    );
+
+    const audio = makeFakeMp3AudioFrames();
+    const audioBuf = new ArrayBuffer(audio.byteLength);
+    new Uint8Array(audioBuf).set(audio);
+    const rawWriter = new ID3Writer(audioBuf);
+    rawWriter.setFrame('TPE1', ['Aerosmith']);
+    rawWriter.setFrame('TIT2', ['Aerosmith - Cryin&#039; [miyzvuk.net]']);
+    const dirtyMp3 = new Uint8Array(rawWriter.addTag());
+
+    const parsed = await inspectMp3File(dirtyMp3, 'The Road MixTape/aerosmith-cryin.mp3');
+    expect(parsed.artist).toBe('Aerosmith');
+    expect(parsed.title).toBe("Cryin'");
+    expect(parsed.cleanedSpamFields).toContain('title');
+    expect(buildRecommendedFilename(parsed.artist, parsed.title, 'aerosmith-cryin.mp3', 60)).toBe(
+      "Aerosmith - Cryin'.mp3",
+    );
   });
 });
 

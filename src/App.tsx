@@ -17,7 +17,7 @@ import { useLanguage } from './i18n/LanguageContext';
 import {
   fetchCoverImageBytes,
   runWithConcurrency,
-  searchCoverCandidates,
+  searchCoverWithFallback,
   type CoverSearchCandidate,
 } from './lib/coverSearch';
 import {
@@ -50,6 +50,33 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
 function revokeTrackUrls(track: TrackItem): void {
   if (track.embeddedPreviewUrl) URL.revokeObjectURL(track.embeddedPreviewUrl);
   if (track.customPreviewUrl) URL.revokeObjectURL(track.customPreviewUrl);
+}
+
+function applySearchMatchToTrack(
+  row: TrackItem,
+  candidates: CoverSearchCandidate[],
+  autoFillAlbum: boolean,
+): TrackItem {
+  const best = candidates[0] ?? null;
+  const shouldFillAlbum =
+    autoFillAlbum &&
+    !row.albumManuallyEdited &&
+    isGarbageTagValue(row.album) &&
+    best?.album &&
+    !isGarbageTagValue(best.album);
+
+  return {
+    ...row,
+    candidates,
+    selectedCandidate: best,
+    coverSource: best ? 'internet' : 'none',
+    album: shouldFillAlbum ? best.album : row.album,
+    year: !row.year && best?.year ? String(best.year) : row.year,
+    searchStatus: best ? 'found' : 'not_found',
+    searchError: null,
+    processStatus: 'pending',
+    exportedBytes: null,
+  };
 }
 
 export function App() {
@@ -233,32 +260,18 @@ export function App() {
 
         await runWithConcurrency(needSearch, 3, async (target) => {
           try {
-            const candidates = await searchCoverCandidates({
+            const { candidates } = await searchCoverWithFallback({
               artist: target.artist,
               title: target.title,
               album: target.album,
+              originalFilename: target.originalFilename,
             });
-            const best = candidates[0] ?? null;
             setTracks((prev) =>
-              prev.map((row) => {
-                if (row.id !== target.id) return row;
-                const shouldFillAlbum =
-                  autoFillAlbum &&
-                  !row.albumManuallyEdited &&
-                  isGarbageTagValue(row.album) &&
-                  best?.album &&
-                  !isGarbageTagValue(best.album);
-
-                return {
-                  ...row,
-                  candidates,
-                  selectedCandidate: best,
-                  coverSource: best ? 'internet' : 'none',
-                  album: shouldFillAlbum ? best.album : row.album,
-                  year: !row.year && best?.year ? String(best.year) : row.year,
-                  searchStatus: best ? 'found' : 'not_found',
-                };
-              }),
+              prev.map((row) =>
+                row.id === target.id
+                  ? applySearchMatchToTrack(row, candidates, autoFillAlbum)
+                  : row,
+              ),
             );
           } catch (err) {
             setTracks((prev) =>
@@ -308,6 +321,44 @@ export function App() {
         };
       }),
     );
+  }
+
+  async function handleRetrySearch(id: string) {
+    const target = tracksRef.current.find((row) => row.id === id);
+    if (!target) return;
+
+    setZipBlob(null);
+    setTracks((prev) =>
+      prev.map((row) =>
+        row.id === id ? { ...row, searchStatus: 'searching', searchError: null } : row,
+      ),
+    );
+
+    try {
+      const { candidates } = await searchCoverWithFallback({
+        artist: target.artist,
+        title: target.title,
+        album: target.album,
+        originalFilename: target.originalFilename,
+      });
+      setTracks((prev) =>
+        prev.map((row) =>
+          row.id === id ? applySearchMatchToTrack(row, candidates, autoFillAlbum) : row,
+        ),
+      );
+    } catch (err) {
+      setTracks((prev) =>
+        prev.map((row) =>
+          row.id === id
+            ? {
+                ...row,
+                searchStatus: 'error',
+                searchError: err instanceof Error ? err.message : t.picker.searchErrorFallback,
+              }
+            : row,
+        ),
+      );
+    }
   }
 
   function handleSelectCandidate(
@@ -783,6 +834,7 @@ export function App() {
                     disabled={isBusy}
                     onUpdateField={handleUpdateField}
                     onSelectCandidate={handleSelectCandidate}
+                    onRetrySearch={(id) => void handleRetrySearch(id)}
                     onUploadCustomCover={(id, file) => void handleUploadCustomCover(id, file)}
                     onDownloadSingle={handleDownloadSingle}
                     onRemove={handleRemoveTrack}
