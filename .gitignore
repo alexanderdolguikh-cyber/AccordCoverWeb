@@ -1,0 +1,29 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+
+# Cloudflare Pages / Wrangler
+.wrangler/
+.dev.vars
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# User test media (never commit copyrighted MP3/ZIP samples)
+*.mp3
+*.MP3
+*.zip
+*.ZIP
+MiyZvuk/
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
