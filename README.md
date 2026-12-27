@@ -53,18 +53,12 @@ npm run build
 
 ---
 
-## Безкоштовний деплой на Cloudflare Pages ($0/міс)
+## Безкоштовний деплой на Cloudflare Workers & Assets ($0/міс)
 
-1. Створіть порожній репозиторій на GitHub (наприклад, `AccordCoverWeb`) і відправте туди локальний `main`:
-   ```bash
-   git remote add origin https://github.com/<ваш-логін>/AccordCoverWeb.git
-   git push -u origin main
-   ```
-   *(Файл `.gitignore` уже виключає `*.mp3`, `*.zip`, `MiyZvuk/`, `node_modules/`, `dist/`, `.wrangler/`, `.env`.)*
-2. Відкрийте [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
+1. Створіть репозиторій на GitHub і відправте туди локальний `main` (або оновіть його через `git push`).
+2. Відкрийте [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Compute → Workers & Pages → Create** → **Continue with GitHub**.
 3. Оберіть репозиторій `AccordCoverWeb` і вкажіть:
-   - **Framework preset:** `Vite` (або `None`)
    - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Натисніть **Save and Deploy**. Фронтенд роздається з безлімітним трафіком, а папка `functions/` автоматично розгортає `/api/cover-search`, `/api/cover-image` і `/api/health` на безкоштовному тарифі Cloudflare Workers (100 000 запитів/добу).
-5. Пізніше, коли створите посилання донатів, додайте `VITE_DONATE_URL_UK` та `VITE_DONATE_URL_EN` у **Settings → Environment variables (Production)** і натисніть **Retry deployment**.
+   - **Deploy command:** `npx wrangler deploy` *(або стандартно з `wrangler.toml`)*
+4. Натисніть **Deploy**. Статика (`dist/`) роздається безлімітно без викликів Worker, а маршрути `/api/cover-search`, `/api/cover-image` і `/api/health` автоматично обслуговуються через [functions/worker.ts](functions/worker.ts) на безкоштовному тарифі Cloudflare Workers (100 000 запитів/добу).
+5. Пізніше, коли створите посилання донатів, додайте `VITE_DONATE_URL_UK` та `VITE_DONATE_URL_EN` у **Settings → Build → Variables and secrets** (Build variables) і натисніть **Retry build**.

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cf:dev": "npx wrangler pages dev dist --port 8788"
+    "cf:dev": "npx wrangler dev"
   },
   "dependencies": {
     "browser-id3-writer": "^6.4.0",
