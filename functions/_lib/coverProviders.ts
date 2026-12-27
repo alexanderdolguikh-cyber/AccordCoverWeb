@@ -481,7 +481,7 @@ export async function handleCoverSearchRequest(requestUrl: URL): Promise<Respons
 
   return Response.json(payload, {
     headers: {
-      'Cache-Control': 'public, max-age=86400',
+      'Cache-Control': candidates.length > 0 ? 'public, max-age=86400' : 'no-store',
     },
   });
 }

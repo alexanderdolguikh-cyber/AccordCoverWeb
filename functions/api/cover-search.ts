@@ -10,7 +10,8 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
   }
 
   const response = await handleCoverSearchRequest(url);
-  if (cache && response.ok) {
+  const isNoStore = response.headers.get('Cache-Control')?.includes('no-store');
+  if (cache && response.ok && !isNoStore) {
     await cache.put(request, response.clone());
   }
   return response;

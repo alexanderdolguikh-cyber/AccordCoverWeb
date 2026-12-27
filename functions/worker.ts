@@ -19,7 +19,8 @@ async function withEdgeCache(
   }
 
   const response = await producer();
-  if (cache && response.ok) {
+  const isNoStore = response.headers.get('Cache-Control')?.includes('no-store');
+  if (cache && response.ok && !isNoStore) {
     ctx.waitUntil(cache.put(request, response.clone()));
   }
   return response;
