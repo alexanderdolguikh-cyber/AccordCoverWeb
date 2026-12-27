@@ -1,4 +1,4 @@
-name = "accord-cover-web"
+name = "usb"
 main = "./functions/worker.ts"
 compatibility_date = "2026-12-27"
 
