@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FileArchive, FolderOpen, Music, ShieldCheck, Upload } from 'lucide-react';
 import { ACCORD_PRESETS, type AccordProfilePreset } from '../config/appConfig';
 import { useLanguage } from '../i18n/LanguageContext';
+import { DEFAULT_COVER_PATH } from '../lib/coverSearch';
 import {
   collectFilesFromDataTransfer,
   collectFilesFromDirectoryHandle,
@@ -16,6 +17,8 @@ interface UploadDropzoneProps {
   onToggleSafeFilenames: (value: boolean) => void;
   autoFillAlbum: boolean;
   onToggleAutoFillAlbum: (value: boolean) => void;
+  useDefaultCoverFallback: boolean;
+  onToggleDefaultCoverFallback: (value: boolean) => void;
   disabled: boolean;
   compact?: boolean;
   onBatchSelected: (batch: CollectedInputBatch) => void;
@@ -35,6 +38,8 @@ export function UploadDropzone({
   onToggleSafeFilenames,
   autoFillAlbum,
   onToggleAutoFillAlbum,
+  useDefaultCoverFallback,
+  onToggleDefaultCoverFallback,
   disabled,
   compact = false,
   onBatchSelected,
@@ -262,6 +267,29 @@ export function UploadDropzone({
             <span>
               <strong className="font-medium text-white">{t.dropzone.autoFillAlbumTitle}</strong>
               <span className="block text-[11px] text-slate-400">{t.dropzone.autoFillAlbumDesc}</span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={useDefaultCoverFallback}
+              disabled={disabled}
+              onChange={(e) => onToggleDefaultCoverFallback(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950 text-sky-500 focus:ring-sky-500"
+            />
+            <img
+              src={DEFAULT_COVER_PATH}
+              alt=""
+              className="mt-0.5 h-7 w-7 shrink-0 rounded-md border border-amber-500/30 object-cover"
+            />
+            <span>
+              <strong className="font-medium text-white">
+                {t.dropzone.defaultCoverFallbackTitle}
+              </strong>
+              <span className="block text-[11px] text-slate-400">
+                {t.dropzone.defaultCoverFallbackDesc}
+              </span>
             </span>
           </label>
         </div>

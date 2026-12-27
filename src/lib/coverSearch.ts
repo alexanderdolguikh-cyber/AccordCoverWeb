@@ -19,8 +19,11 @@ export interface DownloadedCoverImage {
   mimeType: string;
 }
 
+export const DEFAULT_COVER_PATH = '/default-cover.webp';
+
 const searchCache = new Map<string, Promise<CoverSearchCandidate[]>>();
 const imageCache = new Map<string, Promise<DownloadedCoverImage>>();
+let defaultCoverPromise: Promise<DownloadedCoverImage> | null = null;
 
 function makeSearchCacheKey(artist: string, title: string, album: string): string {
   return `${artist.trim().toLowerCase()}::${title.trim().toLowerCase()}::${album.trim().toLowerCase()}`;
@@ -29,6 +32,26 @@ function makeSearchCacheKey(artist: string, title: string, album: string): strin
 export function clearCoverCaches(): void {
   searchCache.clear();
   imageCache.clear();
+  defaultCoverPromise = null;
+}
+
+export function fetchDefaultCoverBytes(): Promise<DownloadedCoverImage> {
+  if (defaultCoverPromise) return defaultCoverPromise;
+
+  defaultCoverPromise = (async () => {
+    const res = await fetch(DEFAULT_COVER_PATH);
+    if (!res.ok) {
+      throw new Error(`Не вдалося завантажити стандартну обкладинку (${res.status})`);
+    }
+    const mimeType = res.headers.get('content-type') || 'image/webp';
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return { bytes, mimeType };
+  })().catch((err) => {
+    defaultCoverPromise = null;
+    throw err;
+  });
+
+  return defaultCoverPromise;
 }
 
 export function buildCoverImageProxyUrl(externalImageUrl: string): string {

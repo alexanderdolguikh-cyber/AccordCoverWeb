@@ -1,4 +1,4 @@
-export type CoverSource = 'embedded' | 'internet' | 'custom' | 'none';
+export type CoverSource = 'embedded' | 'internet' | 'custom' | 'default' | 'none';
 
 export interface ParsedTrackInfo {
   title: string;

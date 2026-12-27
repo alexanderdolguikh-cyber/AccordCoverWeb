@@ -10,7 +10,9 @@ import {
 } from '../../../functions/_lib/coverProviders';
 import {
   clearCoverCaches,
+  DEFAULT_COVER_PATH,
   fetchCoverImageBytes,
+  fetchDefaultCoverBytes,
   runWithConcurrency,
   searchCoverCandidates,
   searchCoverWithFallback,
@@ -202,5 +204,24 @@ describe('client coverSearch caching & concurrency', () => {
     expect(result.candidates).toHaveLength(1);
     expect(result.candidates[0].album).toBe('Get A Grip');
     expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches and caches the bundled default cover asset', async () => {
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      expect(urlStr).toBe(DEFAULT_COVER_PATH);
+      return new Response(new Uint8Array([0x52, 0x49, 0x46, 0x46]), {
+        headers: { 'Content-Type': 'image/webp' },
+      });
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const first = await fetchDefaultCoverBytes();
+    const second = await fetchDefaultCoverBytes();
+    expect(first.mimeType).toBe('image/webp');
+    expect(Array.from(first.bytes)).toEqual([0x52, 0x49, 0x46, 0x46]);
+    expect(second.bytes).toEqual(first.bytes);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });

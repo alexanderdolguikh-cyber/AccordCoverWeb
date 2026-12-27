@@ -13,7 +13,11 @@ import {
 } from 'lucide-react';
 import type { AccordProfilePreset } from '../config/appConfig';
 import { useLanguage } from '../i18n/LanguageContext';
-import { buildCoverImageProxyUrl, type CoverSearchCandidate } from '../lib/coverSearch';
+import {
+  buildCoverImageProxyUrl,
+  DEFAULT_COVER_PATH,
+  type CoverSearchCandidate,
+} from '../lib/coverSearch';
 import { buildRecommendedFilename, sanitizeFilenameForAccord } from '../lib/filenameParser';
 import { isAccordCompatibleJpeg } from '../lib/jpegValidator';
 import type { TrackItem } from '../types/workspace';
@@ -57,9 +61,11 @@ export function TrackRow({
       ? track.customPreviewUrl
       : track.coverSource === 'internet' && track.selectedCandidate
         ? buildCoverImageProxyUrl(track.selectedCandidate.previewUrl)
-        : track.coverSource === 'embedded'
-          ? track.embeddedPreviewUrl
-          : null;
+        : track.coverSource === 'default'
+          ? DEFAULT_COVER_PATH
+          : track.coverSource === 'embedded'
+            ? track.embeddedPreviewUrl
+            : null;
 
   const targetFilename = safeFilenames
     ? buildRecommendedFilename(
@@ -133,6 +139,11 @@ export function TrackRow({
             {track.coverSource === 'custom' && (
               <span className="inline-flex items-center justify-center rounded-md bg-violet-500/15 px-2 py-0.5 text-center font-medium text-violet-300">
                 {t.track.customCover}
+              </span>
+            )}
+            {track.coverSource === 'default' && (
+              <span className="inline-flex items-center justify-center rounded-md bg-amber-500/15 px-2 py-0.5 text-center font-medium text-amber-300">
+                {t.track.defaultCover}
               </span>
             )}
             {track.coverSource === 'none' && (
@@ -329,10 +340,13 @@ export function TrackRow({
             )}
           </div>
 
-          {track.coverSource === 'none' &&
+          {(track.coverSource === 'none' || track.coverSource === 'default') &&
             (track.searchStatus === 'not_found' || track.searchStatus === 'error') && (
               <p className="mt-2 text-[11px] text-amber-300/85">
-                {track.searchError || t.track.notFoundHint}
+                {track.searchError ||
+                  (track.coverSource === 'default'
+                    ? t.track.defaultCoverHint
+                    : t.track.notFoundHint)}
               </p>
             )}
 

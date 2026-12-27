@@ -16,6 +16,7 @@ import { UsbGuideCard } from './components/UsbGuideCard';
 import { useLanguage } from './i18n/LanguageContext';
 import {
   fetchCoverImageBytes,
+  fetchDefaultCoverBytes,
   runWithConcurrency,
   searchCoverWithFallback,
   type CoverSearchCandidate,
@@ -56,6 +57,7 @@ function applySearchMatchToTrack(
   row: TrackItem,
   candidates: CoverSearchCandidate[],
   autoFillAlbum: boolean,
+  useDefaultCoverFallback: boolean,
 ): TrackItem {
   const best = candidates[0] ?? null;
   const shouldFillAlbum =
@@ -69,7 +71,7 @@ function applySearchMatchToTrack(
     ...row,
     candidates,
     selectedCandidate: best,
-    coverSource: best ? 'internet' : 'none',
+    coverSource: best ? 'internet' : useDefaultCoverFallback ? 'default' : 'none',
     album: shouldFillAlbum ? best.album : row.album,
     year: !row.year && best?.year ? String(best.year) : row.year,
     searchStatus: best ? 'found' : 'not_found',
@@ -84,6 +86,9 @@ export function App() {
   const [presetId, setPresetId] = useState<AccordProfilePreset['id']>('accord-2013-verified');
   const [safeFilenames, setSafeFilenames] = useState(true);
   const [autoFillAlbum, setAutoFillAlbum] = useState(true);
+  const [useDefaultCoverFallback, setUseDefaultCoverFallback] = useState(true);
+  const useDefaultCoverFallbackRef = useRef(useDefaultCoverFallback);
+  useDefaultCoverFallbackRef.current = useDefaultCoverFallback;
   const [tracks, setTracks] = useState<TrackItem[]>([]);
   const [skippedZipFiles, setSkippedZipFiles] = useState(0);
   const [sourceZipName, setSourceZipName] = useState<string | null>(null);
@@ -269,7 +274,12 @@ export function App() {
             setTracks((prev) =>
               prev.map((row) =>
                 row.id === target.id
-                  ? applySearchMatchToTrack(row, candidates, autoFillAlbum)
+                  ? applySearchMatchToTrack(
+                      row,
+                      candidates,
+                      autoFillAlbum,
+                      useDefaultCoverFallbackRef.current,
+                    )
                   : row,
               ),
             );
@@ -279,6 +289,7 @@ export function App() {
                 row.id === target.id
                   ? {
                       ...row,
+                      coverSource: useDefaultCoverFallbackRef.current ? 'default' : 'none',
                       searchStatus: 'error',
                       searchError: err instanceof Error ? err.message : t.picker.searchErrorFallback,
                     }
@@ -343,7 +354,14 @@ export function App() {
       });
       setTracks((prev) =>
         prev.map((row) =>
-          row.id === id ? applySearchMatchToTrack(row, candidates, autoFillAlbum) : row,
+          row.id === id
+            ? applySearchMatchToTrack(
+                row,
+                candidates,
+                autoFillAlbum,
+                useDefaultCoverFallbackRef.current,
+              )
+            : row,
         ),
       );
     } catch (err) {
@@ -352,6 +370,7 @@ export function App() {
           row.id === id
             ? {
                 ...row,
+                coverSource: useDefaultCoverFallbackRef.current ? 'default' : 'none',
                 searchStatus: 'error',
                 searchError: err instanceof Error ? err.message : t.picker.searchErrorFallback,
               }
@@ -470,6 +489,10 @@ export function App() {
           const downloaded = await fetchCoverImageBytes(item.selectedCandidate.imageUrl);
           coverBytes = downloaded.bytes;
           coverMime = downloaded.mimeType;
+        } else if (item.coverSource === 'default') {
+          const fallbackImg = await fetchDefaultCoverBytes();
+          coverBytes = fallbackImg.bytes;
+          coverMime = fallbackImg.mimeType;
         } else if (item.coverSource === 'embedded' && item.parsed.existingCoverBytes) {
           coverBytes = item.parsed.existingCoverBytes;
           coverMime = item.parsed.existingCoverMime || 'image/jpeg';
@@ -646,6 +669,37 @@ export function App() {
     );
   }
 
+  function handleToggleDefaultCoverFallback(enabled: boolean) {
+    setUseDefaultCoverFallback(enabled);
+    setZipBlob(null);
+    setSavedFolderNotice(null);
+    setTracks((prev) =>
+      prev.map((row) => {
+        if (enabled && row.coverSource === 'none' && row.searchStatus !== 'searching') {
+          return {
+            ...row,
+            coverSource: 'default',
+            processStatus: 'pending',
+            processError: null,
+            exportedBytes: null,
+            exportedCoverInspection: null,
+          };
+        }
+        if (!enabled && row.coverSource === 'default') {
+          return {
+            ...row,
+            coverSource: 'none',
+            processStatus: 'pending',
+            processError: null,
+            exportedBytes: null,
+            exportedCoverInspection: null,
+          };
+        }
+        return row;
+      }),
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
       <HeaderBar />
@@ -664,6 +718,8 @@ export function App() {
             }}
             autoFillAlbum={autoFillAlbum}
             onToggleAutoFillAlbum={setAutoFillAlbum}
+            useDefaultCoverFallback={useDefaultCoverFallback}
+            onToggleDefaultCoverFallback={handleToggleDefaultCoverFallback}
             disabled={isBusy}
             compact={tracks.length > 0}
             onBatchSelected={(batch) => void handleBatchSelected(batch)}

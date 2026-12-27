@@ -21,6 +21,8 @@ export interface Translations {
     safeFilenamesDesc: string;
     autoFillAlbumTitle: string;
     autoFillAlbumDesc: string;
+    defaultCoverFallbackTitle: string;
+    defaultCoverFallbackDesc: string;
     presets: {
       'accord-2013-verified': {
         label: string;
@@ -68,6 +70,7 @@ export interface Translations {
     embeddedOk: (w: number, h: number) => string;
     embeddedConvert: (sizePx: number) => string;
     customCover: string;
+    defaultCover: string;
     searching: string;
     notFound: string;
     searchError: string;
@@ -88,6 +91,7 @@ export interface Translations {
     hideSearch: string;
     retrySearch: string;
     notFoundHint: string;
+    defaultCoverHint: string;
     customImageBtn: string;
     noCoverResult: string;
     downloadMp3: string;
@@ -138,6 +142,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       safeFilenamesDesc: 'Accord може пропускати MP3 з іменами довшими за 64 символи.',
       autoFillAlbumTitle: 'Автозаповнювати порожній/спамний альбом',
       autoFillAlbumDesc: 'Підставляє реальну назву альбому зі знайденого релізу замість URL-сміття.',
+      defaultCoverFallbackTitle: 'Запасна обкладинка, якщо не знайдено',
+      defaultCoverFallbackDesc:
+        'Автоматично додає фірмову вінілову обкладинку, якщо пошук не знайшов фото.',
       presets: {
         'accord-2013-verified': {
           label: 'Accord 9 Verified (300×300)',
@@ -193,6 +200,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       embeddedOk: (w, h) => `Вшита OK (${w}×${h})`,
       embeddedConvert: (sizePx) => `Вшита → ${sizePx}×${sizePx}`,
       customCover: 'Своя картинка',
+      defaultCover: 'Запасна',
       searching: 'Пошук...',
       notFound: 'Не знайдено',
       searchError: 'Помилка пошуку',
@@ -214,6 +222,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       retrySearch: 'Повторити пошук',
       notFoundHint:
         'Автопошук не знайшов обкладинку — перевірте виконавця/назву вище та натисніть «Повторити пошук» або виберіть свою картинку.',
+      defaultCoverHint:
+        'Онлайн-обкладинку не знайдено — буде вшита запасна. За потреби виправте теги вище й натисніть «Повторити пошук».',
       customImageBtn: 'Своя картинка',
       noCoverResult: 'без обкладинки',
       downloadMp3: 'Скачати MP3',
@@ -266,6 +276,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       safeFilenamesDesc: 'Accord may skip MP3 files with names longer than 64 characters.',
       autoFillAlbumTitle: 'Auto-fill empty or spam album tags',
       autoFillAlbumDesc: 'Replaces URL spam with the real album title from the matched release.',
+      defaultCoverFallbackTitle: 'Use default cover if not found',
+      defaultCoverFallbackDesc:
+        'Automatically embeds the default vinyl artwork when online search finds no match.',
       presets: {
         'accord-2013-verified': {
           label: 'Accord 9 Verified (300×300)',
@@ -321,6 +334,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       embeddedOk: (w, h) => `Embedded OK (${w}×${h})`,
       embeddedConvert: (sizePx) => `Embedded → ${sizePx}×${sizePx}`,
       customCover: 'Custom image',
+      defaultCover: 'Default art',
       searching: 'Searching...',
       notFound: 'Not found',
       searchError: 'Search error',
@@ -342,6 +356,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       retrySearch: 'Retry search',
       notFoundHint:
         'No cover found automatically — edit Artist/Title above and click "Retry search", or upload a custom image.',
+      defaultCoverHint:
+        'No online match — default vinyl cover will be embedded. Edit Artist/Title above and click "Retry search" if needed.',
       customImageBtn: 'Custom image',
       noCoverResult: 'no cover',
       downloadMp3: 'Download MP3',
