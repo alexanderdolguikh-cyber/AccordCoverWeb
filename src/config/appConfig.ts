@@ -39,6 +39,10 @@ export const ACCORD_PRESETS: Record<AccordProfilePreset['id'], AccordProfilePres
   },
 };
 
+export const DEFAULT_DONATE_URLS: Partial<Record<Language, string>> = {
+  uk: 'https://www.privat24.ua/send/ldgw9',
+};
+
 export function resolveDonateUrl(
   lang: Language,
   env: {
@@ -47,9 +51,19 @@ export function resolveDonateUrl(
     VITE_DONATE_URL?: string;
   } = import.meta.env,
 ): string | null {
-  const specific = lang === 'uk' ? env.VITE_DONATE_URL_UK : env.VITE_DONATE_URL_EN;
-  const candidate = (specific || env.VITE_DONATE_URL || '').trim();
-  return candidate.length > 0 ? candidate : null;
+  const specificRaw = lang === 'uk' ? env.VITE_DONATE_URL_UK : env.VITE_DONATE_URL_EN;
+  if (specificRaw !== undefined) {
+    const trimmed = specificRaw.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  const fallbackRaw = env.VITE_DONATE_URL;
+  if (fallbackRaw !== undefined) {
+    const trimmed = fallbackRaw.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+
+  return DEFAULT_DONATE_URLS[lang] ?? null;
 }
 
 export function getDonateUrl(lang: Language): string | null {

@@ -26,9 +26,10 @@ describe('i18n translations parity', () => {
     );
   });
 
-  it('resolves language-specific donate URLs and hides button when unconfigured', () => {
-    expect(resolveDonateUrl('uk', {})).toBeNull();
+  it('resolves language-specific donate URLs and respects overrides cleanly', () => {
+    expect(resolveDonateUrl('uk', {})).toBe('https://www.privat24.ua/send/ldgw9');
     expect(resolveDonateUrl('en', {})).toBeNull();
+    expect(resolveDonateUrl('uk', { VITE_DONATE_URL_UK: '' })).toBeNull();
     expect(
       resolveDonateUrl('uk', {
         VITE_DONATE_URL_UK: 'https://privat.example/uk',

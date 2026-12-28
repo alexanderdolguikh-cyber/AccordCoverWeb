@@ -5,6 +5,7 @@ export interface Translations {
   header: {
     subtitle: string;
     donateLabel: string;
+    donateShortLabel: string;
   };
   dropzone: {
     title: string;
@@ -123,7 +124,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     metaTitle: 'AccordCover — Підготовка MP3 з обкладинками для Honda Accord 9',
     header: {
       subtitle: 'Підготовка MP3 та обкладинок для штатної магнітоли (USB FAT32)',
-      donateLabel: 'Підтримати проєкт ($1)',
+      donateLabel: 'На чашку кави',
+      donateShortLabel: 'На каву',
     },
     dropzone: {
       title: 'Перетягніть сюди MP3-файли, папку з музикою або ZIP-архів',
@@ -247,8 +249,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'до 999 папок, до 255 треків в одній папці, імена файлів автоматично вкладаються в безпечний ліміт до 64 символів.',
       donateTitle: 'Сервіс безкоштовний',
       donateBody:
-        'Якщо AccordCover зекономив вам час і обкладинки запрацювали в авто — можете за бажанням підтримати розвиток символічним донатом у $1.',
-      donateBtn: 'Підтримати проєкт ($1)',
+        'Якщо AccordCover зекономив вам час і обкладинки запрацювали в авто — можете за бажанням пригостити автора символічною чашкою кави через Конверт Приват24.',
+      donateBtn: 'На чашку кави',
     },
   },
   en: {
@@ -256,6 +258,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     header: {
       subtitle: 'Prepare MP3 tags & album covers for Honda Accord 9 USB playback',
       donateLabel: 'Support project ($1)',
+      donateShortLabel: '$1',
     },
     dropzone: {
       title: 'Drop MP3 files, a music folder, or a ZIP archive here',
