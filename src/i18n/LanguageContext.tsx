@@ -9,16 +9,49 @@ interface LanguageContextValue {
 
 const STORAGE_KEY = 'accordcover_lang';
 
-function getInitialLanguage(): Language {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'uk' || saved === 'en') {
-      return saved;
+export function resolveInitialLanguage(options: {
+  search?: string;
+  saved?: string | null;
+  navigatorLanguages?: readonly string[];
+}): Language {
+  if (options.search) {
+    const param = new URLSearchParams(options.search).get('lang')?.toLowerCase();
+    if (param === 'uk' || param === 'en') {
+      return param;
     }
+  }
+  if (options.saved === 'uk' || options.saved === 'en') {
+    return options.saved;
+  }
+  const langs = options.navigatorLanguages ?? [];
+  if (langs.some((code) => code.toLowerCase().startsWith('uk'))) {
+    return 'uk';
+  }
+  return 'en';
+}
+
+function getInitialLanguage(): Language {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEY);
   } catch {
     // Ignore storage access errors
   }
-  return 'uk';
+  const search = typeof window !== 'undefined' ? window.location.search : '';
+  const navLangs =
+    typeof navigator !== 'undefined'
+      ? navigator.languages?.length
+        ? navigator.languages
+        : navigator.language
+          ? [navigator.language]
+          : []
+      : [];
+
+  return resolveInitialLanguage({
+    search,
+    saved,
+    navigatorLanguages: navLangs,
+  });
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);

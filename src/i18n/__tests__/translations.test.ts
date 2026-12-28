@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveDonateUrl } from '../../config/appConfig';
+import { resolveInitialLanguage } from '../LanguageContext';
 import { TRANSLATIONS } from '../translations';
 
 describe('i18n translations parity', () => {
@@ -43,5 +44,18 @@ describe('i18n translations parity', () => {
         VITE_DONATE_URL_EN: 'https://mono.example/en',
       }),
     ).toBe('https://mono.example/en');
+  });
+
+  it('auto-detects initial language from URL, storage, and browser preferences', () => {
+    expect(resolveInitialLanguage({ navigatorLanguages: ['en-US', 'en'] })).toBe('en');
+    expect(resolveInitialLanguage({ navigatorLanguages: ['uk-UA', 'uk', 'en-US'] })).toBe('uk');
+    expect(resolveInitialLanguage({ saved: 'uk', navigatorLanguages: ['en-US'] })).toBe('uk');
+    expect(
+      resolveInitialLanguage({
+        search: '?lang=en',
+        saved: 'uk',
+        navigatorLanguages: ['uk-UA'],
+      }),
+    ).toBe('en');
   });
 });
