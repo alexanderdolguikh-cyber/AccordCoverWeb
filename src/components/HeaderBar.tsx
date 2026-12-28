@@ -1,11 +1,10 @@
-import { Coffee, Disc3, Globe, HeartHandshake } from 'lucide-react';
+import { Coffee, Disc3, Globe } from 'lucide-react';
 import { getDonateUrl } from '../config/appConfig';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export function HeaderBar() {
   const { lang, setLang, t } = useLanguage();
   const donateUrl = getDonateUrl(lang);
-  const DonateIcon = lang === 'uk' ? Coffee : HeartHandshake;
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
@@ -65,7 +64,7 @@ export function HeaderBar() {
               rel="noreferrer"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-400/20"
             >
-              <DonateIcon className="h-4 w-4" />
+              <Coffee className="h-4 w-4" />
               <span className="hidden sm:inline">{t.header.donateLabel}</span>
               <span className="sm:hidden">{t.header.donateShortLabel}</span>
             </a>

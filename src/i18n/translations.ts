@@ -257,8 +257,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     metaTitle: 'AccordCover — Prepare MP3 & Album Art for Honda Accord 9',
     header: {
       subtitle: 'Prepare MP3 tags & album covers for Honda Accord 9 USB playback',
-      donateLabel: 'Support project ($1)',
-      donateShortLabel: '$1',
+      donateLabel: 'Buy me a coffee',
+      donateShortLabel: 'Coffee',
     },
     dropzone: {
       title: 'Drop MP3 files, a music folder, or a ZIP archive here',
@@ -382,8 +382,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'up to 999 folders, 255 tracks per folder, and filenames automatically kept under the safe 64-character limit.',
       donateTitle: '100% Free Tool',
       donateBody:
-        'If AccordCover saved you time and album art shows up cleanly in your car, feel free to support development with an optional $1 tip.',
-      donateBtn: 'Support project ($1)',
+        'If AccordCover saved you time and album art shows up cleanly in your car, feel free to treat the creator to a cup of coffee via Donatello.',
+      donateBtn: 'Buy me a coffee',
     },
   },
 };

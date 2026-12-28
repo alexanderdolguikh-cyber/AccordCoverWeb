@@ -47,8 +47,8 @@ npm run build
 
 Кнопка донату автоматично з’явиться на сайті, щойно задасте змінні середовища (локально у `.env` або в налаштуваннях **Cloudflare Pages**):
 
-- `VITE_DONATE_URL_UK` — посилання для української версії (наприклад, Конверт Приват24).
-- `VITE_DONATE_URL_EN` — посилання для англійської версії (наприклад, `https://donatello.to/oleksandrdolgykh`).
+- `VITE_DONATE_URL_UK` — посилання для української версії (наприклад, `https://www.privat24.ua/send/ldgw9`).
+- `VITE_DONATE_URL_EN` — посилання для англійської версії (наприклад, `https://donatello.to/accordcover`).
 - `VITE_DONATE_URL` — опційне єдине посилання, якщо мова не розділяється.
 
 ---

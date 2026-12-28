@@ -41,6 +41,7 @@ export const ACCORD_PRESETS: Record<AccordProfilePreset['id'], AccordProfilePres
 
 export const DEFAULT_DONATE_URLS: Partial<Record<Language, string>> = {
   uk: 'https://www.privat24.ua/send/ldgw9',
+  en: 'https://donatello.to/accordcover',
 };
 
 export function resolveDonateUrl(

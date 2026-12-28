@@ -28,19 +28,20 @@ describe('i18n translations parity', () => {
 
   it('resolves language-specific donate URLs and respects overrides cleanly', () => {
     expect(resolveDonateUrl('uk', {})).toBe('https://www.privat24.ua/send/ldgw9');
-    expect(resolveDonateUrl('en', {})).toBeNull();
+    expect(resolveDonateUrl('en', {})).toBe('https://donatello.to/accordcover');
     expect(resolveDonateUrl('uk', { VITE_DONATE_URL_UK: '' })).toBeNull();
+    expect(resolveDonateUrl('en', { VITE_DONATE_URL_EN: '' })).toBeNull();
     expect(
       resolveDonateUrl('uk', {
         VITE_DONATE_URL_UK: 'https://privat.example/uk',
-        VITE_DONATE_URL_EN: 'https://donatello.to/oleksandrdolgykh',
+        VITE_DONATE_URL_EN: 'https://donatello.example/en',
       }),
     ).toBe('https://privat.example/uk');
     expect(
       resolveDonateUrl('en', {
         VITE_DONATE_URL_UK: 'https://privat.example/uk',
-        VITE_DONATE_URL_EN: 'https://donatello.to/oleksandrdolgykh',
+        VITE_DONATE_URL_EN: 'https://donatello.example/en',
       }),
-    ).toBe('https://donatello.to/oleksandrdolgykh');
+    ).toBe('https://donatello.example/en');
   });
 });
