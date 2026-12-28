@@ -6,6 +6,7 @@ export interface Translations {
     subtitle: string;
     donateLabel: string;
     donateShortLabel: string;
+    toggleFestive: string;
   };
   dropzone: {
     title: string;
@@ -126,6 +127,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       subtitle: 'Підготовка MP3 та обкладинок для штатної магнітоли (USB FAT32)',
       donateLabel: 'На чашку кави',
       donateShortLabel: 'На каву',
+      toggleFestive: 'Зимова атмосфера (увімк./вимк.)',
     },
     dropzone: {
       title: 'Перетягніть сюди MP3-файли, папку з музикою або ZIP-архів',
@@ -259,6 +261,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       subtitle: 'Prepare MP3 tags & album covers for Honda Accord 9 USB playback',
       donateLabel: 'Buy me a coffee ($1)',
       donateShortLabel: '$1',
+      toggleFestive: 'Winter snow & icicles (on/off)',
     },
     dropzone: {
       title: 'Drop MP3 files, a music folder, or a ZIP archive here',

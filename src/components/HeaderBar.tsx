@@ -1,13 +1,25 @@
-import { Coffee, Disc3, Globe } from 'lucide-react';
+import { Coffee, Disc3, Globe, Snowflake } from 'lucide-react';
 import { getDonateUrl } from '../config/appConfig';
 import { useLanguage } from '../i18n/LanguageContext';
+import { TopIcicleBorder } from './FestiveOverlay';
 
-export function HeaderBar() {
+interface HeaderBarProps {
+  festiveEnabled: boolean;
+  onToggleFestive: () => void;
+}
+
+export function HeaderBar({ festiveEnabled, onToggleFestive }: HeaderBarProps) {
   const { lang, setLang, t } = useLanguage();
   const donateUrl = getDonateUrl(lang);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
+        festiveEnabled
+          ? 'border-sky-300/25 bg-slate-950/80 shadow-[0_4px_24px_rgba(125,211,252,0.08)]'
+          : 'border-slate-800/80 bg-slate-950/75'
+      }`}
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/30">
@@ -27,6 +39,21 @@ export function HeaderBar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleFestive}
+            aria-pressed={festiveEnabled}
+            title={t.header.toggleFestive}
+            aria-label={t.header.toggleFestive}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+              festiveEnabled
+                ? 'border-sky-400/40 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+                : 'border-slate-700/80 bg-slate-900/80 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Snowflake className="h-3.5 w-3.5" />
+          </button>
+
           <div
             className="inline-flex items-center rounded-lg border border-slate-700/80 bg-slate-900/80 p-0.5"
             role="group"
@@ -71,6 +98,7 @@ export function HeaderBar() {
           )}
         </div>
       </div>
+      {festiveEnabled && <TopIcicleBorder />}
     </header>
   );
 }

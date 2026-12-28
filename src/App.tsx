@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ACCORD_PRESETS, type AccordProfilePreset } from './config/appConfig';
+import { FestiveOverlay } from './components/FestiveOverlay';
 import { HeaderBar } from './components/HeaderBar';
 import { TrackRow } from './components/TrackRow';
 import { UploadDropzone } from './components/UploadDropzone';
@@ -83,6 +84,13 @@ function applySearchMatchToTrack(
 
 export function App() {
   const { t } = useLanguage();
+  const [festiveEnabled, setFestiveEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('accordcover-festive') !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const [presetId, setPresetId] = useState<AccordProfilePreset['id']>('accord-2013-verified');
   const [safeFilenames, setSafeFilenames] = useState(true);
   const [autoFillAlbum, setAutoFillAlbum] = useState(true);
@@ -700,11 +708,24 @@ export function App() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
-      <HeaderBar />
+  function handleToggleFestive() {
+    setFestiveEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('accordcover-festive', String(next));
+      } catch {
+        // Ignore storage write restriction
+      }
+      return next;
+    });
+  }
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+  return (
+    <div className="relative min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
+      <FestiveOverlay enabled={festiveEnabled} />
+      <HeaderBar festiveEnabled={festiveEnabled} onToggleFestive={handleToggleFestive} />
+
+      <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:py-8">
           <UploadDropzone
             presetId={presetId}
             onChangePreset={(id) => {
